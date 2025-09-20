@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <title>Σύστημα Διαχείρισης Αιτημάτων Λεωφορείων</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1, h2 { color: #003366; }
+    form, table { margin-bottom: 30px; }
+    label { display: block; margin-top: 10px; }
+    select, input { padding: 5px; }
+    button { margin-top: 10px; padding: 6px 10px; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background-color: #f2f2f2; }
+    .bus-row { margin-bottom: 10px; }
+    .bus-row button { margin-left: 5px; background-color: #e74c3c; color: white; border: none; }
+    .action-btn { margin-right: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Σύστημα Διαχείρισης Αιτημάτων Λεωφορείων</h1>
+
+  <!-- Νέο ή Τροποποίηση αίτημα -->
+  <h2 id="formTitle">Νέο Αίτημα</h2>
+  <form id="requestForm">
+    <input type="hidden" id="editing_id">
+
+    <label>Τόπος Παραλαβής:
+      <select id="pickup_location">
+        <option>ΑΕΡΟΔΡΟΜΙΟ ΛΑΡΝΑΚΑΣ</option>
+        <option>ΑΕΡΟΔΡΟΜΙΟ ΠΑΦΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΛΕΥΚΩΣΙΑΣ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΛΕΜΕΣΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΛΑΡΝΑΚΑΣ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΑΜΜΟΧΩΣΤΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΠΑΦΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΟ Α</option>
+        <option>ΞΕΝΟΔΟΧΕΙΟ Β</option>
+        <option>ΦΙΛΟΞΕΝΙΑ</option>
+      </select>
+    </label>
+
+    <label>Προορισμός:
+      <select id="dropoff_location">
+        <option>ΑΕΡΟΔΡΟΜΙΟ ΛΑΡΝΑΚΑΣ</option>
+        <option>ΑΕΡΟΔΡΟΜΙΟ ΠΑΦΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΛΕΥΚΩΣΙΑΣ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΛΕΜΕΣΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΛΑΡΝΑΚΑΣ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΑΜΜΟΧΩΣΤΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΑ ΠΑΦΟΥ</option>
+        <option>ΞΕΝΟΔΟΧΕΙΟ Α</option>
+        <option>ΞΕΝΟΔΟΧΕΙΟ Β</option>
+        <option>ΦΙΛΟΞΕΝΙΑ</option>
+      </select>
+    </label>
+
+    <label>Αριθμός Ατόμων:
+      <input type="number" id="passengers" required>
+    </label>
+
+    <label>Ημερομηνία Παραλαβής:
+      <input type="date" id="pickup_date" required>
+    </label>
+
+    <label>Ώρα Παραλαβής:
+      <input type="time" id="pickup_time" required>
+    </label>
+
+    <label>Υπάλληλος:
+      <select id="employee">
+        <option>Χάρης Συρίμης</option>
+        <option>Μιχάλης Τροκκούδης</option>
+        <option>Αθηνά Σοφοκλέους</option>
+        <option>Ελίζα Σαββίδου</option>
+        <option>Πολίνα Οδυσσέως</option>
+      </select>
+    </label>
+
+    <h3>Λεωφορεία</h3>
+    <div id="buses"></div>
+    <button type="button" onclick="addBus()">+ Προσθήκη Λεωφορείου</button><br>
+    <button type="submit">Αποθήκευση</button>
+    <button type="button" onclick="resetForm()">Ακύρωση Επεξεργασίας</button>
+  </form>
+
+  <!-- Ενεργά Αιτήματα -->
+  <h2>Αιτήματα</h2>
+  <table id="requestsTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Παραλαβή</th>
+        <th>Προορισμός</th>
+        <th>Ημερομηνία Παραλαβής</th>
+        <th>Ώρα Παραλαβής</th>
+        <th>Αριθμός Ατόμων</th>
+        <th>Εργαζόμενος</th>
+        <th>Ημερομηνία Καταχώρισης</th>
+        <th>Status</th>
+        <th>Ενέργειες</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Πίνακας για Ανάδοχο -->
+  <h2>Λεωφορεία προς Ενημέρωση (Ανάδοχος)</h2>
+  <table id="busesTable">
+    <thead>
+      <tr>
+        <th>ID Αιτήματος</th>
+        <th>Τύπος Λεωφορείου</th>
+        <th>Ποσότητα</th>
+        <th>Αριθμός Εγγραφής</th>
+        <th>Όνομα Οδηγού</th>
+        <th>Τηλέφωνο Οδηγού</th>
+        <th>Ενέργειες</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Διαδρομές & Ποσό -->
+  <h2>Διαδρομές και Ποσό</h2>
+  <table id="routesTable">
+    <thead>
+      <tr>
+        <th>Παραλαβή</th>
+        <th>Προορισμός</th>
+        <th>Τύπος Λεωφορείου</th>
+        <th>Ποσό ανά Λεωφορείο</th>
+        <th>Προϋπολογισμός</th>
+        <th>Ενέργεια</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Αναφορές -->
+  <h2>Αναφορές</h2>
+  <canvas id="routesChart" width="400" height="200"></canvas>
+
+  <script>
+    function addBus(type = "Mini Bus", quantity = 1) {
+      const div = document.createElement("div");
+      div.classList.add("bus-row");
+      div.innerHTML = `
+        <select class="bus_type">
+          <option ${type === "Mini Bus" ? "selected" : ""}>Mini Bus</option>
+          <option ${type === "Standard Bus" ? "selected" : ""}>Standard Bus</option>
+        </select>
+        <input type="number" class="quantity" min="1" value="${quantity}" style="width:60px;">
+        <button type="button" onclick="this.parentNode.remove()">X</button>
+      `;
+      document.getElementById("buses").appendChild(div);
+    }
+
+    function resetForm() {
+      document.getElementById("formTitle").innerText = "Νέο Αίτημα";
+      document.getElementById("editing_id").value = "";
+      document.getElementById("requestForm").reset();
+      document.getElementById("buses").innerHTML = "";
+      addBus();
+    }
+
+    document.getElementById("requestForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const buses = Array.from(document.querySelectorAll(".bus-row")).map(row => ({
+        bus_type: row.querySelector(".bus_type").value,
+        quantity: parseInt(row.querySelector(".quantity").value)
+      }));
+
+      const payload = {
+        pickup_location: document.getElementById("pickup_location").value,
+        dropoff_location: document.getElementById("dropoff_location").value,
+        passengers: document.getElementById("passengers").value,
+        pickup_date: document.getElementById("pickup_date").value,
+        pickup_time: document.getElementById("pickup_time").value,
+        employee: document.getElementById("employee").value,
+        buses: buses
+      };
+
+      const editingId = document.getElementById("editing_id").value;
+      if (editingId) {
+        await fetch(`/api/request/update/${editingId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        await fetch("/api/request/new", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      loadRequests();
+      loadBuses();
+      loadRoutes();
+      loadReports();
+      resetForm();
+    });
+
+    async function loadRequests() {
+      const res = await fetch("/api/request/list");
+      const data = await res.json();
+      const tbody = document.querySelector("#requestsTable tbody");
+      tbody.innerHTML = "";
+      data.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.pickup_location}</td>
+          <td>${r.dropoff_location}</td>
+          <td>${r.pickup_date}</td>
+          <td>${r.pickup_time}</td>
+          <td>${r.passengers}</td>
+          <td>${r.employee}</td>
+          <td>${r.created_at || ""}</td>
+          <td>${r.status}</td>
+          <td>
+            <button class="action-btn" onclick="editRequest(${r.id})">Τροποποίηση</button>
+            <button class="action-btn" onclick="cancelRequest(${r.id})">Ακύρωση</button>
+            <button class="action-btn" onclick="downloadPDF(${r.id})">Αποστολή Αιτήματος</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function editRequest(id) {
+      const res = await fetch("/api/request/list");
+      const data = await res.json();
+      const req = data.find(x => x.id === id);
+      if (!req) return;
+
+      document.getElementById("formTitle").innerText = "Τροποποίηση Αιτήματος";
+      document.getElementById("editing_id").value = req.id;
+      document.getElementById("pickup_location").value = req.pickup_location;
+      document.getElementById("dropoff_location").value = req.dropoff_location;
+      document.getElementById("passengers").value = req.passengers;
+      document.getElementById("pickup_date").value = req.pickup_date;
+      document.getElementById("pickup_time").value = req.pickup_time;
+      document.getElementById("employee").value = req.employee;
+
+      // Φόρτωση λεωφορείων
+      const busesRes = await fetch("/api/buses/list");
+      const allBuses = await busesRes.json();
+      const buses = allBuses.filter(b => b.request_id === id);
+      document.getElementById("buses").innerHTML = "";
+      buses.forEach(b => addBus(b.bus_type, b.quantity));
+    }
+
+    async function cancelRequest(id) {
+      await fetch(`/api/request/cancel/${id}`, { method: "POST" });
+      loadRequests();
+      loadBuses();
+      loadRoutes();
+      loadReports();
+    }
+
+    async function downloadPDF(id) {
+      window.open(`/api/request/pdf/${id}`, "_blank");
+    }
+
+    async function loadBuses() {
+      const res = await fetch("/api/buses/list");
+      const data = await res.json();
+      const tbody = document.querySelector("#busesTable tbody");
+      tbody.innerHTML = "";
+      data.forEach(bus => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${bus.request_id}</td>
+          <td>${bus.bus_type}</td>
+          <td>${bus.quantity}</td>
+          <td><input type="text" value="${bus.plate_number || ''}" id="plate_${bus.id}"></td>
+          <td><input type="text" value="${bus.driver_name || ''}" id="driver_${bus.id}"></td>
+          <td><input type="text" value="${bus.driver_phone || ''}" id="phone_${bus.id}"></td>
+          <td><button onclick="updateBus(${bus.id})">Αποθήκευση</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function updateBus(bus_id) {
+      const plate = document.getElementById(`plate_${bus_id}`).value;
+      const driver = document.getElementById(`driver_${bus_id}`).value;
+      const phone = document.getElementById(`phone_${bus_id}`).value;
+      await fetch(`/api/bus/update/${bus_id}`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({plate_number: plate, driver_name: driver, driver_phone: phone})
+      });
+      alert("Λεωφορείο ενημερώθηκε!");
+      loadBuses();
+    }
+
+    async function loadRoutes() {
+      const res = await fetch("/api/routes/list");
+      const data = await res.json();
+      const tbody = document.querySelector("#routesTable tbody");
+      tbody.innerHTML = "";
+      data.forEach(route => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${route.pickup_location}</td>
+          <td>${route.dropoff_location}</td>
+          <td>${route.bus_type}</td>
+          <td><input type="number" value="${route.cost_per_bus}" id="cost_${route.id}"></td>
+          <td><input type="number" value="${route.route_budget}" id="budget_${route.id}"></td>
+          <td><button onclick="updateRoute(${route.id})">Αποθήκευση</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function updateRoute(route_id) {
+      const cost = document.getElementById(`cost_${route_id}`).value;
+      const budget = document.getElementById(`budget_${route_id}`).value;
+      await fetch(`/api/routes/update/${route_id}`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({cost_per_bus: parseInt(cost), route_budget: parseInt(budget)})
+      });
+      alert("Διαδρομή ενημερώθηκε!");
+      loadRoutes();
+    }
+
+    let chart;
+    async function loadReports() {
+      const res = await fetch("/api/reports/data");
+      const data = await res.json();
+      const labels = data.map(d => d.route);
+      const counts = data.map(d => d.count);
+      const ctx = document.getElementById("routesChart").getContext("2d");
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: "pie",
+        data: { labels: labels, datasets: [{ data: counts }] }
+      });
+    }
+
+    loadRequests();
+    loadBuses();
+    loadRoutes();
+    loadReports();
+    resetForm();
+  </script>
+</body>
+</html>
